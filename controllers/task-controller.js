@@ -12,40 +12,45 @@ let tasks = [
 ];
 
 const getAllTask = (req, res) => {
-  res.render("index", { title: "Lista de Tareas", tasks });
+  res.json({ tasks });
 };
 
-const getAddTaskForm = (req, res) => {
-  res.render("add", { title: "Agregar nueva tarea" });
-};
-
-const addTask = (req, res) => {
-  let { title } = req.body;
-  let id = tasks.length + 1;
-  tasks.push({ id, title, completed: false });
-  res.redirect("/");
-};
-
-const getEditTaskForm = (req, res) => {
-  let id = parseInt(req.params.id);
-  let task = tasks.find((task) => task.id === id);
-
-  if (!task) {
-    res.redirect("/");
-  } else {
-    res.render("edit", { title: "Editar tarea", task });
-  }
-};
-
-const editTaskForm = (req, res) => {
+const getTask = (req, res) => {
   let id = parseInt(req.params.id);
   let taskIndex = tasks.find((task) => task.id === id);
 
   if (taskIndex === -1) {
-    res.redirect("/");
+    res.status(404).json({ error: true, message: "Tarea no existe." });
+  } else {
+    res.json({ task: tasks[taskIndex] });
+  }
+};
+
+const addTask = (req, res) => {
+  let { title } = req.body;
+  if (!title) {
+    res
+      .status(404)
+      .json({
+        error: true,
+        message: "Tarea no tiene titulo que es requerido.",
+      });
+  } else {
+    let id = tasks.length + 1;
+    tasks.push({ id, title, completed: false });
+    res.json({ error: false, message: "Tarea agregada exitosamente." });
+  }
+};
+
+const editTask = (req, res) => {
+  let id = parseInt(req.params.id);
+  let taskIndex = tasks.find((task) => task.id === id);
+
+  if (taskIndex === -1) {
+    res.status(404).json({ error: true, message: "Tarea no existe." });
   } else {
     task[taskIndex].title = req.body.title;
-    res.redirect("/");
+    res.json({ error: false, message: "La tarea editada exitosamente." });
   }
 };
 
@@ -54,35 +59,39 @@ const completeTask = (req, res) => {
   let task = tasks.find((task) => task.id === id);
   if (task) {
     task.completed = true;
+    res.json({ error: false, message: "Tarea completada exitosamente." });
+  } else {
+    res.status(404).json({ error: true, message: "La tarea no existe." });
   }
-  res.redirect("/");
 };
 
 const uncompleteTask = (req, res) => {
   let id = parseInt(req.params.id);
   let task = tasks.find((task) => task.id === id);
+
   if (task) {
     task.completed = false;
+    res.json({ error: false, message: "Tarea cambio a sin completar." });
+  } else {
+    res.status(404).json({ error: true, message: "La tarea no existe." });
   }
-  res.redirect("/");
 };
 
 const deleteTask = (req, res) => {
   let id = parseInt(req.params.id);
-  let findTask = tasks.find((task) => task.id === id);
-  if (findTask) {
-    tasks = tasks.filter(task => task.id !== findTask.id);
+  let foundTask = tasks.findIndex((task) => task.id === id);
+  if (foundTask) {
+    tasks.splice(foundTask, 1);
+    res.json({ error: false, message: "La tarea fue eliminada." });
   }
-  res.redirect("/");
 };
 
 export default {
+  getTask,
   getAllTask,
-  getAddTaskForm,
   completeTask,
   deleteTask,
-  editTaskForm,
-  getEditTaskForm,
+  editTask,
   uncompleteTask,
   addTask,
 };
